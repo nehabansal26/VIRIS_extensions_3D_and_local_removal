@@ -3,6 +3,7 @@ import pickle
 from mpi4py import MPI
 import dolfinx.io.gmsh as gmshio
 from dolfinx.io import XDMFFile
+import adios4dolfinx
 
 def courtroom_mesh(L,W,H,scenario="courtroom",mesh_size=0.2,gdim=2):
     topology_output = pickle.load(open(f'courtroom/{gdim}D/topology.pkl', 'rb'))
@@ -38,6 +39,10 @@ def courtroom_mesh(L,W,H,scenario="courtroom",mesh_size=0.2,gdim=2):
     gmsh.model.addPhysicalGroup(2, surfaces, 2)
     gmsh.model.setPhysicalName(2, 2, "Cuboid Surfaces")
 
+    lines = [s[1] for s in gmsh.model.getEntities(1)]
+    gmsh.model.addPhysicalGroup(1, lines, 3)
+    gmsh.model.setPhysicalName(1, 3, "Cuboid walls")
+
     if gdim == 3:
         gmsh.model.addPhysicalGroup(3, [1], 1)
         gmsh.model.setPhysicalName(3, 1, "Cuboid Volume")
@@ -49,8 +54,36 @@ def courtroom_mesh(L,W,H,scenario="courtroom",mesh_size=0.2,gdim=2):
     domain, cell_markers, facet_markers = output.mesh, output.cell_tags, output.facet_tags
     gmsh.finalize()  
 
-    with XDMFFile(domain.comm, f"courtroom/{gdim}D/mesh.xdmf", "w") as xdmf:
-        xdmf.write_mesh(domain)
+    cell_markers.name = "cell_markers"
+    facet_markers.name = "facet_markers"
+
+    # with XDMFFile(domain.comm, f"courtroom/{gdim}D/mesh.xdmf", "w") as xdmf:
+    #     xdmf.write_mesh(domain)
+    #     if cell_markers is not None:
+    #         xdmf.write_meshtags(cell_markers, domain.geometry)
+    #     if facet_markers is not None:
+    #         xdmf.write_meshtags(facet_markers, domain.geometry)
+
+    adios4dolfinx.write_mesh(
+    filename=f"courtroom/{gdim}D/mesh.bp",
+    mesh=domain,
+    engine="BPFile",
+    )
+
+    adios4dolfinx.write_meshtags(
+        filename=f"courtroom/{gdim}D/mesh.bp",
+        mesh = domain,
+        meshtags=cell_markers,
+        engine="BPFile",
+    )
+
+    adios4dolfinx.write_meshtags(
+        filename=f"courtroom/{gdim}D/mesh.bp",
+        mesh = domain,
+        meshtags=facet_markers,
+        engine="BPFile",
+    )
+
 
     return domain,facet_markers
     
@@ -147,6 +180,11 @@ def carehome_supermarket_3Dmesh( L, W, H ,scenario = "carehome", t = 0.1, mesh_s
     gmsh.model.addPhysicalGroup(2, surface_tags, 2)
     gmsh.model.setPhysicalName(2, 2, "Boundaries")
 
+    ## all lines
+    lines = [s[1] for s in gmsh.model.getEntities(1)]
+    gmsh.model.addPhysicalGroup(1, lines, 3)
+    gmsh.model.setPhysicalName(1, 3, "Cuboid walls")
+
     # # 7. Mesh generation
     gmsh.option.setNumber("Mesh.MeshSizeFactor", mesh_size)
     gmsh.model.mesh.generate(gdim)
@@ -157,17 +195,40 @@ def carehome_supermarket_3Dmesh( L, W, H ,scenario = "carehome", t = 0.1, mesh_s
     output = gmshio.model_to_mesh(
         gmsh.model, mesh_comm, 0, gdim=gdim
     )
-    domain, cell_tags, facet_tags = output.mesh, output.cell_tags, output.facet_tags
+    domain, cell_markers, facet_markers = output.mesh, output.cell_tags, output.facet_tags
 
     gmsh.finalize()
 
-    with XDMFFile(domain.comm, f"{scenario}/{gdim}D/mesh.xdmf", "w") as xdmf:
-        xdmf.write_mesh(domain)
+    # with XDMFFile(domain.comm, f"{scenario}/{gdim}D/mesh.xdmf", "w") as xdmf:
+    #     xdmf.write_mesh(domain)
+    cell_markers.name = "cell_markers"
+    facet_markers.name = "facet_markers"
+
+    
+    adios4dolfinx.write_mesh(
+    filename=f"{scenario}/{gdim}D/mesh.bp",
+    mesh=domain,
+    engine="BPFile",
+    )
+
+    adios4dolfinx.write_meshtags(
+        filename=f"{scenario}/{gdim}D/mesh.bp",
+        mesh = domain,
+        meshtags=cell_markers,
+        engine="BPFile",
+    )
+
+    adios4dolfinx.write_meshtags(
+        filename=f"{scenario}/{gdim}D/mesh.bp",
+        mesh = domain,
+        meshtags=facet_markers,
+        engine="BPFile",
+    )
     
     num_cells = domain.topology.index_map(domain.topology.dim).size_global
     print(f"Mesh saved successfully with {num_cells} cells for {scenario} {gdim}D.")
 
-    return domain,facet_tags
+    return domain,facet_markers
 
 def carehome_supermarket_2Dmesh( L, W, H ,scenario = "carehome", t = 0.1, mesh_size=0.2,gdim=2):
 
@@ -255,6 +316,11 @@ def carehome_supermarket_2Dmesh( L, W, H ,scenario = "carehome", t = 0.1, mesh_s
     gmsh.model.addPhysicalGroup(2, surface_tags, 2)
     gmsh.model.setPhysicalName(2, 2, "Boundaries")
 
+    ## lines
+    lines = [s[1] for s in gmsh.model.getEntities(1)]
+    gmsh.model.addPhysicalGroup(1, lines, 3)
+    gmsh.model.setPhysicalName(1, 3, "Cuboid walls")
+
     # # 7. Mesh generation
     gmsh.option.setNumber("Mesh.MeshSizeFactor", mesh_size)
     gmsh.model.mesh.generate(gdim)
@@ -265,13 +331,37 @@ def carehome_supermarket_2Dmesh( L, W, H ,scenario = "carehome", t = 0.1, mesh_s
     output = gmshio.model_to_mesh(
         gmsh.model, mesh_comm, 0, gdim=gdim
     )
-    domain, cell_tags, facet_tags = output.mesh, output.cell_tags, output.facet_tags
+    domain, cell_markers, facet_markers = output.mesh, output.cell_tags, output.facet_tags
     gmsh.finalize()
 
-    with XDMFFile(domain.comm, f"{scenario}/{gdim}D/mesh.xdmf", "w") as xdmf:
-        xdmf.write_mesh(domain)
+    # with XDMFFile(domain.comm, f"{scenario}/{gdim}D/mesh.xdmf", "w") as xdmf:
+    #     xdmf.write_mesh(domain)
+
+    cell_markers.name = "cell_markers"
+    facet_markers.name = "facet_markers"
+
+    
+    adios4dolfinx.write_mesh(
+    filename=f"{scenario}/{gdim}D/mesh.bp",
+    mesh=domain,
+    engine="BPFile",
+    )
+
+    adios4dolfinx.write_meshtags(
+        filename=f"{scenario}/{gdim}D/mesh.bp",
+        mesh = domain,
+        meshtags=cell_markers,
+        engine="BPFile",
+    )
+
+    adios4dolfinx.write_meshtags(
+        filename=f"{scenario}/{gdim}D/mesh.bp",
+        mesh = domain,
+        meshtags=facet_markers,
+        engine="BPFile",
+    )
     
     num_cells = domain.topology.index_map(domain.topology.dim).size_global
     print(f"Mesh saved successfully with {num_cells} cells for {scenario} {gdim}D .")
 
-    return domain,facet_tags
+    return domain,facet_markers

@@ -4,6 +4,7 @@ from dolfinx.io import XDMFFile
 from mpi4py import MPI
 import numpy as np
 import pickle
+import adios4dolfinx
 nan = np.nan
 
 
@@ -50,17 +51,46 @@ def get_inf_risk(domain, all_locs, sol_ls,scenario):
     return point_sol_time_dict
 
 
-def get_agent_inf_risk(scenario,gdim, start_time,end_time,time_step,name_ext=''):
+def get_agent_inf_risk(scenario,gdim, start_time,end_time,time_step,name_ext='', domain= None, facet_tags=None, mesh_file="indirect"):
     
     agents = pickle.load(open(f"{scenario}/{gdim}D/agents.pkl", "rb"))
 
     time_steps = np.arange(start_time, end_time, time_step)
     sol_ls = pickle.load(open(f"{scenario}/{gdim}D/virus_conc{name_ext}.pkl", "rb"))
 
-    domain_path = f"{scenario}/{gdim}D/mesh.xdmf"
-    with XDMFFile(MPI.COMM_WORLD, domain_path,"r") as infile:
-        domain = infile.read_mesh()
-    
+    if mesh_file == 'indirect':
+        # domain_path = f"{scenario}/{gdim}D/mesh.xdmf"
+        # with XDMFFile(MPI.COMM_WORLD, domain_path,"r") as infile:
+        #     domain = infile.read_mesh()
+        domain = adios4dolfinx.read_mesh(
+                    filename=f"{scenario}/{gdim}D/mesh.bp",
+                    engine="BPFile",
+                    comm = MPI.COMM_WORLD
+                )
+        
+        cell_markers = adios4dolfinx.read_meshtags(
+                        filename=f"{scenario}/{gdim}D/mesh.bp",
+                        mesh = domain,
+                        meshtag_name="cell_markers",
+                        engine="BPFile",
+                    )
+
+        facet_tags = adios4dolfinx.read_meshtags(
+                            filename=f"{scenario}/{gdim}D/mesh.bp",
+                            mesh = domain,
+                            meshtag_name="facet_markers",
+                            engine="BPFile",
+                        )    
+        
+    elif mesh_file == 'direct':
+        domain = domain
+        facet_tags = facet_tags
+        tdim = domain.topology.dim
+        fdim = tdim - 1
+
+        domain.topology.create_entities(fdim)
+        domain.topology.create_connectivity(fdim, tdim)
+
     all_locs = []
     loc_to_id = {}
 

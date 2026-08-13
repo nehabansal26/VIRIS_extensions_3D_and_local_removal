@@ -8,6 +8,7 @@ from tqdm import tqdm
 import numpy as np
 import pickle
 import ufl
+import adios4dolfinx
 
 
 def gaussian_scale(x, agent_loc, sigma, gdim=3):
@@ -50,20 +51,56 @@ def sink_condition(x,agents,sigma, idx=0,gdim=3):
             gauss_val += np.zeros(x.shape[1],)
     return gauss_val
 
-def get_virus_conc(scenario, start_time, end_time, time_step, k, D,rm_ht,gdim=3, sigma =0.2,name_ext='',global_dep_rm = True,domain=None,facet_tags=None,r_d=0):
+def get_virus_conc(scenario, start_time, end_time, time_step, k, D,rm_ht,gdim=3, sigma =0.2,name_ext='',global_dep_rm = True,domain=None,facet_tags=None,r_d=0,mesh_file="indirect"):
     
     agents = pickle.load(open(f"{scenario}/{gdim}D/agents.pkl", "rb"))
 
     time_steps = np.arange(start_time, end_time, time_step)
     dt = time_step
+    
+    if mesh_file == 'indirect':
+        # domain_path = f"{scenario}/{gdim}D/mesh.xdmf"
+        # with XDMFFile(MPI.COMM_WORLD, domain_path,"r") as infile:
+        #     domain = infile.read_mesh()
+        #     # Ensure facet entities exist (dim = gdim - 1)
+        #     fdim = gdim - 1
+        #     tdim = domain.topology.dim
+        #     domain.topology.create_entities(fdim)
+        #     domain.topology.create_entities(fdim)
+        #     domain.topology.create_connectivity(fdim, tdim)
 
-    # if global_dep_rm:
-    #     domain_path = f"{scenario}/{gdim}D/mesh.xdmf"
-    #     with XDMFFile(MPI.COMM_WORLD, domain_path,"r") as infile:
-    #         domain = infile.read_mesh()
-    # else:
-    domain = domain
-    facet_tags = facet_tags
+        #     cell_markers_file = infile.read_meshtags(domain, "cell_markers")
+        #     facet_markers_file = infile.read_meshtags(domain, "facet_markers")
+        #     facet_tags = facet_markers_file
+
+        domain = adios4dolfinx.read_mesh(
+            filename=f"{scenario}/{gdim}D/mesh.bp",
+            engine="BPFile",
+            comm = MPI.COMM_WORLD
+        )
+
+        cell_markers = adios4dolfinx.read_meshtags(
+                        filename=f"{scenario}/{gdim}D/mesh.bp",
+                        mesh = domain,
+                        meshtag_name="cell_markers",
+                        engine="BPFile",
+                    )
+
+        facet_tags = adios4dolfinx.read_meshtags(
+                            filename=f"{scenario}/{gdim}D/mesh.bp",
+                            mesh = domain,
+                            meshtag_name="facet_markers",
+                            engine="BPFile",
+                        )
+
+    elif mesh_file == 'direct':
+        domain = domain
+        facet_tags = facet_tags
+        tdim = domain.topology.dim
+        fdim = tdim - 1
+
+        domain.topology.create_entities(fdim)
+        domain.topology.create_connectivity(fdim, tdim)
 
     V = fem.functionspace(domain, ("Lagrange", 1))
 
@@ -75,7 +112,7 @@ def get_virus_conc(scenario, start_time, end_time, time_step, k, D,rm_ht,gdim=3,
             tmp_dict["_".join(map(str,np.round(loc,1)))] = get_scale(loc,V,domain,sigma,gdim)
         agent.scale = [tmp_dict["_".join(map(str,np.round(loc,1)))] for loc in agent.trajectory]
 
-    ds = ufl.Measure("ds", domain=domain, subdomain_data=facet_tags)
+    
     u_n = fem.Function(V)
     u_n.name = "u_n"
     u_n.x.array[:] = 0
@@ -93,6 +130,7 @@ def get_virus_conc(scenario, start_time, end_time, time_step, k, D,rm_ht,gdim=3,
     a = (1 + k * dt + R * dt) * u * v * ufl.dx + D * dt * ufl.dot(ufl.grad(u), ufl.grad(v)) * ufl.dx
 
     if not global_dep_rm:
+        ds = ufl.Measure("ds", domain=domain, subdomain_data=facet_tags)
         a += r_d * ufl.inner(u, v) * ds
     
     L = u_n  * v * ufl.dx 
