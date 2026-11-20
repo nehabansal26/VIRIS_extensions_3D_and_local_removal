@@ -51,28 +51,30 @@ def sink_condition(x,agents,sigma, idx=0,gdim=3):
             gauss_val += np.zeros(x.shape[1],)
     return gauss_val
 
-def get_virus_conc(scenario, start_time, end_time, time_step, k, D,rm_ht,gdim=3, sigma =0.2,name_ext='',global_dep_rm = True,domain=None,facet_tags=None,r_d=0,mesh_file="indirect"):
+def get_virus_conc(scenario, gdim, sigma, param_dict, domain=None,facet_tags=None,mesh_file="indirect"):
+    start_time=param_dict["start_time"]
+    end_time=param_dict["end_time"]
+    time_step=param_dict["time_step"]
+    k=param_dict["k"]
+    D=param_dict["D"]
+    rm_ht=param_dict["H"]
+    global_dep_rm=param_dict['global_dep_removal']
+    name_ext=f"_{param_dict['name_ext']}"
+    r_d = param_dict['r_d']
     
     agents = pickle.load(open(f"{scenario}/{gdim}D/agents.pkl", "rb"))
+    for agent in agents:
+        if agent.infectious:
+            agent.mu = param_dict['mu']
+        else:
+            agent.mu = 0
+
 
     time_steps = np.arange(start_time, end_time, time_step)
+    
     dt = time_step
     
     if mesh_file == 'indirect':
-        # domain_path = f"{scenario}/{gdim}D/mesh.xdmf"
-        # with XDMFFile(MPI.COMM_WORLD, domain_path,"r") as infile:
-        #     domain = infile.read_mesh()
-        #     # Ensure facet entities exist (dim = gdim - 1)
-        #     fdim = gdim - 1
-        #     tdim = domain.topology.dim
-        #     domain.topology.create_entities(fdim)
-        #     domain.topology.create_entities(fdim)
-        #     domain.topology.create_connectivity(fdim, tdim)
-
-        #     cell_markers_file = infile.read_meshtags(domain, "cell_markers")
-        #     facet_markers_file = infile.read_meshtags(domain, "facet_markers")
-        #     facet_tags = facet_markers_file
-
         domain = adios4dolfinx.read_mesh(
             filename=f"{scenario}/{gdim}D/mesh.bp",
             engine="BPFile",
@@ -189,5 +191,6 @@ def get_virus_conc(scenario, start_time, end_time, time_step, k, D,rm_ht,gdim=3,
         uh.x.array[uh.x.array<0] = 0
 
         sol_ls.append(uh.x.array.copy())
-        
+
+
     pickle.dump(sol_ls, open(f"{scenario}/{gdim}D/virus_conc{name_ext}.pkl","wb"))

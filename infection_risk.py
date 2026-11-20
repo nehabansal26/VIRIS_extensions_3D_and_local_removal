@@ -51,17 +51,24 @@ def get_inf_risk(domain, all_locs, sol_ls,scenario):
     return point_sol_time_dict
 
 
-def get_agent_inf_risk(scenario,gdim, start_time,end_time,time_step,name_ext='', domain= None, facet_tags=None, mesh_file="indirect"):
-    
+def get_agent_inf_risk(scenario, gdim, param_dict, domain= None, facet_tags=None, mesh_file="indirect"):    
+    ## parameters
+    start_time=param_dict["start_time"]
+    end_time=param_dict["end_time"]
+    time_step=param_dict["time_step"]
+    name_ext=f"_{param_dict['name_ext']}"
+
     agents = pickle.load(open(f"{scenario}/{gdim}D/agents.pkl", "rb"))
 
-    time_steps = np.arange(start_time, end_time, time_step)
     sol_ls = pickle.load(open(f"{scenario}/{gdim}D/virus_conc{name_ext}.pkl", "rb"))
 
+    time_steps = np.arange(start_time, end_time, time_step)
+    
+    if param_dict:
+        agent_I = np.log(0.5)/(-param_dict['dm'])
+        for agent in agents: agent.I = agent_I
+
     if mesh_file == 'indirect':
-        # domain_path = f"{scenario}/{gdim}D/mesh.xdmf"
-        # with XDMFFile(MPI.COMM_WORLD, domain_path,"r") as infile:
-        #     domain = infile.read_mesh()
         domain = adios4dolfinx.read_mesh(
                     filename=f"{scenario}/{gdim}D/mesh.bp",
                     engine="BPFile",
