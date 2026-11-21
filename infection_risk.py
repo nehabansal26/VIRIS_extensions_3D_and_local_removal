@@ -51,14 +51,17 @@ def get_inf_risk(domain, all_locs, sol_ls,scenario):
     return point_sol_time_dict
 
 
-def get_agent_inf_risk(scenario, gdim, param_dict, domain= None, facet_tags=None, mesh_file="indirect"):    
+def get_agent_inf_risk(scenario, gdim, param_dict, domain= None, facet_tags=None, mesh_file="indirect", epoch = None):    
     ## parameters
     start_time=param_dict["start_time"]
     end_time=param_dict["end_time"]
     time_step=param_dict["time_step"]
     name_ext=f"_{param_dict['name_ext']}"
 
-    agents = pickle.load(open(f"{scenario}/{gdim}D/agents.pkl", "rb"))
+    if epoch:
+        agents = pickle.load(open(f"{scenario}/{gdim}D/agents_{epoch}.pkl", "rb"))
+    else:
+        agents = pickle.load(open(f"{scenario}/{gdim}D/agents.pkl", "rb"))
 
     sol_ls = pickle.load(open(f"{scenario}/{gdim}D/virus_conc{name_ext}.pkl", "rb"))
 

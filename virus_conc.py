@@ -51,7 +51,8 @@ def sink_condition(x,agents,sigma, idx=0,gdim=3):
             gauss_val += np.zeros(x.shape[1],)
     return gauss_val
 
-def get_virus_conc(scenario, gdim, sigma, param_dict, domain=None,facet_tags=None,mesh_file="indirect"):
+def get_virus_conc(scenario, gdim, sigma, param_dict, domain=None,facet_tags=None
+                   ,mesh_file="indirect",epoch = None):
     start_time=param_dict["start_time"]
     end_time=param_dict["end_time"]
     time_step=param_dict["time_step"]
@@ -61,8 +62,13 @@ def get_virus_conc(scenario, gdim, sigma, param_dict, domain=None,facet_tags=Non
     global_dep_rm=param_dict['global_dep_removal']
     name_ext=f"_{param_dict['name_ext']}"
     r_d = param_dict['r_d']
+
+    if epoch:
+        agents = pickle.load(open(f"{scenario}/{gdim}D/agents_{epoch}.pkl", "rb"))
+    else:
+        agents = pickle.load(open(f"{scenario}/{gdim}D/agents.pkl", "rb"))
+
     
-    agents = pickle.load(open(f"{scenario}/{gdim}D/agents.pkl", "rb"))
     for agent in agents:
         if agent.infectious:
             agent.mu = param_dict['mu']

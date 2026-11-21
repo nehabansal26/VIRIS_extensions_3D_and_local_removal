@@ -150,13 +150,17 @@ def graph_with_edge_distance(face,edgekey):
     return g
 
 
-def agent_creation(gdim,param_dict, scenario, edgekey="length"):
+def agent_creation(gdim,param_dict, scenario, edgekey="length",epoch=None):
     dm=param_dict['dm']
     start_time=param_dict["start_time"]
     end_time=param_dict["end_time"]
     time_step=param_dict["time_step"]
 
-    agent_sche_df = pickle.load(open(f"{scenario}/schedule_df.pkl","rb"))
+    if epoch:
+        agent_sche_df = pickle.load(open(f"{scenario}/schedule_df_{epoch}.pkl","rb"))
+    else:
+        agent_sche_df = pickle.load(open(f"{scenario}/schedule_df.pkl","rb"))
+    
     graph_face = Topology.ByBREPPath(f"{scenario}/{gdim}D/graph_face.brep")
 
     g = graph_with_edge_distance(graph_face,edgekey)
@@ -216,5 +220,7 @@ def agent_creation(gdim,param_dict, scenario, edgekey="length"):
         agent.location = None
         agent.path = None
         agent.event = None
-    
-    pickle.dump(agents, open(f"{scenario}/{gdim}D/agents.pkl", "wb"))
+    if epoch:
+        pickle.dump(agents, open(f"{scenario}/{gdim}D/agents_{epoch}.pkl", "wb"))
+    else:
+        pickle.dump(agents, open(f"{scenario}/{gdim}D/agents.pkl", "wb"))

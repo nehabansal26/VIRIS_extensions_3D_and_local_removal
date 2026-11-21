@@ -7,7 +7,7 @@ from topologicpy.Topology import Topology
 from topologicpy.Vertex import Vertex
 
 ## courtroom
-def courtroom_schedule(mu = 0.325, eta = 0, gdim = 3):
+def courtroom_schedule(mu = 0.325, eta = 0, gdim = 3,epoch=None):
     agent_names = [f"P{i+1}" for i in range(10)]
     schedule_df = pd.DataFrame(agent_names,columns=['AgentName'])
     schedule_df['Infectious'] = False
@@ -52,11 +52,13 @@ def courtroom_schedule(mu = 0.325, eta = 0, gdim = 3):
 
     schedule_df = pd.merge(schedule_df,times_df,on='AgentName')
     schedule_df['Location'] = "cr"
-
-    pickle.dump(schedule_df, open("courtroom/schedule_df.pkl", "wb"))
+    if epoch :
+        pickle.dump(schedule_df, open(f"courtroom/schedule_df_{epoch}.pkl", "wb"))
+    else:
+        pickle.dump(schedule_df, open("courtroom/schedule_df.pkl", "wb"))
 
 ## carehome 
-def carehome_schedule(mu = 0.065, eta = 0, gdim =3):
+def carehome_schedule(mu = 0.065, eta = 0, gdim =3, epoch=None):
     schedules_ls = [["P1","br1_1",[-11,-2,1.8],0*3600,9*3600,"resting"],
                 ["P1","cr1_1",[-11.9,-10.1,1.8],9*3600,12*3600,"talking"],
                 ["P1","br1_2",[-10.2,-2.5,1.8],12*3600,14*3600,"resting"],
@@ -105,11 +107,13 @@ def carehome_schedule(mu = 0.065, eta = 0, gdim =3):
     schedule_df['mu'] = 0.0
     schedule_df.loc[schedule_df['AgentName'] == "P1", 'mu'] = mu
     schedule_df['eta'] = eta
-
-    pickle.dump(schedule_df, open("carehome/schedule_df.pkl", "wb"))
+    if epoch:
+        pickle.dump(schedule_df, open(f"carehome/schedule_df_{epoch}.pkl", "wb"))
+    else:
+        pickle.dump(schedule_df, open("carehome/schedule_df.pkl", "wb"))
 
 ## supermarket
-def supermarket_schedule(mu = 0.065, eta = 0, agent_num = 240, gdim = 3):
+def supermarket_schedule(mu = 0.065, eta = 0, agent_num = 240, gdim = 3, epoch = None):
     item_vertices = Topology.Vertices(Topology.ByBREPPath(f'supermarket/{gdim}D/items.brep'))
 
     item_locations = []
@@ -155,5 +159,7 @@ def supermarket_schedule(mu = 0.065, eta = 0, agent_num = 240, gdim = 3):
                 )
     schedule_df = pd.merge(schedule_df,agent_feat_df,on=['AgentName'])
 
-
-    pickle.dump(schedule_df, open("supermarket/schedule_df.pkl", "wb"))
+    if epoch:
+        pickle.dump(schedule_df, open(f"supermarket/schedule_df_{epoch}.pkl", "wb"))
+    else:
+        pickle.dump(schedule_df, open("supermarket/schedule_df.pkl", "wb"))
