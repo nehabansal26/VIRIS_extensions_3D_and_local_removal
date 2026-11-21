@@ -326,7 +326,6 @@ def supermarket(rm_wd,rm_len,rm_ht,gdim=3,exterior_wall_thickness = 0.3,interior
                             "shelve3":[(0.4,0,0), 1.2,8,2,"bottom"], "shelve4":[(-2.6,1,0), 1.2,6,2,"bottom"], "shelve5":[(0.9,6.4,0), 11,1.2,2,"bottom"],
                             "shelve6":[(4.8,-6.4,0), 4,1.2,2,"bottom"], "self1":[(-6.6,4,0), 0.8,0.8,1.6,"bottom"], "self2":[(-6.6,1.5,0), 0.8,0.8,1.6,"bottom"],
                             "self3":[(-6.6,-1,0), 0.8,0.8,1.6,"bottom"], 
-                            # "self4":[(-6.6,-3.5,0), 0.8,0.8,1.6,"bottom"], ### extra checkout counter
                             "counter":[(-5,-5.8,0), 0.8,2.4,1,"bottom"]}
     furniture_dict = {}
     for key, val in furniture_param_dict.items():

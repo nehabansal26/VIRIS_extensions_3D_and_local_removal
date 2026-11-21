@@ -118,7 +118,8 @@ def supermarket_schedule(mu = 0.065, eta = 0, agent_num = 240, gdim = 3):
 
 
     location_name = ["door1","basket","sc1","sc2","sc3","counter","door2"]
-    locations = [[1,-7,1.8],[1.1,-5.8,1.8],[-6.4,4,1.8],[-6.4,1.5,1.8],[-6.4,-1,1.8],[-4.5,-5.5,1.8],[-1,-7,1.8]]
+    locations = [[1,-7,1.8],[1.1,-5.8,1.8],[-6.4,4,1.8],[-6.4,1.5,1.8],
+                 [-6.4,-1,1.8],[-4.5,-5.5,1.8],[-1,-7,1.8]]
 
     # generate random schedules for each agent
     previous_counter_num = -1
